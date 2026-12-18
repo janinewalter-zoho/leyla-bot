@@ -137,24 +137,31 @@ function finish(session, opts) {
   session.messages.push({ role: "user", content: `[Test de niveau effectué dans le chat] Prénom : ${L.first} ${L.last}. E-mail : ${L.email}. Téléphone : ${L.phone}. Lieu souhaité : ${L.site}. Niveau estimé : ${r.level}, score ${r.score}/100 (${r.position} ; ${r.nCorrect}/${r.nQuestions}). Points à travailler : ${result.points.join(" ; ")}.` });
   session.messages.push({ role: "assistant", content: `Merci ${L.first}, votre niveau estimé est ${r.level}. Je reste disponible pour vos questions ou pour organiser un rendez-vous.` });
 
-  // Les 3 points à améliorer ne sont montrés que si la personne le souhaite (question posée après le résultat).
-  session.testFollowup = { points: m2, courses: m3 };
-  const ask = "Souhaitez-vous connaître les 3 points à améliorer en priorité, d'après vos réponses ?";
-  return { replies: [m1, ask], suggestions: ["Oui, les 3 points", "Non merci"], done: true, result };
+  // Les 3 points à améliorer, puis les 3 parcours, ne sont montrés que si la personne le souhaite (deux questions oui/non).
+  session.testFollowup = { stage: "points", points: m2, courses: m3 };
+  return { replies: [m1, ASK_POINTS], suggestions: ["Oui, les 3 points", "Non merci"], done: true, result };
 }
 
-const YES_RE = /^(oui|ok|d'accord|volontiers|yes|bien s[ûu]r|je veux bien|avec plaisir|oui,? les 3 points|les 3 points|montrez|voir)/i;
-const NO_RE = /^(non|non merci|pas maintenant|plus tard|no|nope|pas besoin|ça ira)/i;
+const ASK_POINTS = "Souhaitez-vous connaître les 3 points à améliorer en priorité, d'après vos réponses ?";
+const ASK_COURSES = "Souhaitez-vous connaître les 3 parcours adaptés à votre niveau ?";
+const YES_RE = /^(oui|ok|d'accord|volontiers|yes|bien s[ûu]r|je veux bien|avec plaisir|montrez|voir)/i;
+const NO_RE = /^(non|pas maintenant|plus tard|no|nope|pas besoin|ça ira)/i;
 export const AFTER_SUGGESTIONS = ["Réserver 15 minutes", "Les tarifs CPF", "J'ai une question"];
-// Réponse à la question « Souhaitez-vous connaître les 3 points ? ». Retourne null si le message n'y répond pas.
+// Réponses aux deux questions posées après le résultat. Retourne null si le message n'y répond pas (Leyla reprend la main).
 export function stepFollowup(session, text) {
   const f = session.testFollowup;
   if (!f) return null;
   const raw = String(text || "").trim();
-  if (YES_RE.test(raw)) { delete session.testFollowup; return { replies: [f.points, f.courses], suggestions: AFTER_SUGGESTIONS }; }
-  if (NO_RE.test(raw)) { delete session.testFollowup; return { replies: ["Très bien. Vos points à travailler sont notés pour votre formateur.", f.courses], suggestions: AFTER_SUGGESTIONS }; }
+  const yes = YES_RE.test(raw), no = NO_RE.test(raw);
+  if (!yes && !no) { delete session.testFollowup; return null; }
+  if (f.stage === "points") {
+    f.stage = "courses";
+    const first = yes ? f.points : "Très bien. Vos points à travailler sont notés pour votre formateur.";
+    return { replies: [first, ASK_COURSES], suggestions: ["Oui, les 3 parcours", "Non merci"] };
+  }
   delete session.testFollowup;
-  return null;
+  if (yes) return { replies: [f.courses], suggestions: AFTER_SUGGESTIONS };
+  return { replies: ["Très bien. Je reste disponible pour vos questions ou pour organiser un rendez-vous avec une conseillère."], suggestions: AFTER_SUGGESTIONS };
 }
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
