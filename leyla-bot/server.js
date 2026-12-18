@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { wantsTest, startTest, stepTest } from "./placement/flow.js";
+import { wantsTest, startTest, stepTest, stepFollowup } from "./placement/flow.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -256,6 +256,10 @@ async function handleSalesIQ(body, rawBody, signature) {
         if (out.done) pushTestResult(out.result, visitor);
         console.log(`[${sessionId}] tdna ${out.done ? "done" : out.exited ? "exit" : "step"} ${Date.now() - started}ms`);
         return { status: 200, json: siqReplies(out.replies, out.suggestions) };
+      }
+      if (session.testFollowup) {
+        const out = stepFollowup(session, text);
+        if (out) { console.log(`[${sessionId}] tdna followup ${Date.now() - started}ms`); return { status: 200, json: siqReplies(out.replies, out.suggestions) }; }
       }
       const { action, reply, suggestions, callback } = await askLeyla(session, text, visitor);
       if (callback && !session.callbackSent) { session.callbackSent = true; sendCallback(session, visitor, callback); }

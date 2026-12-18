@@ -137,7 +137,24 @@ function finish(session, opts) {
   session.messages.push({ role: "user", content: `[Test de niveau effectué dans le chat] Prénom : ${L.first} ${L.last}. E-mail : ${L.email}. Téléphone : ${L.phone}. Lieu souhaité : ${L.site}. Niveau estimé : ${r.level}, score ${r.score}/100 (${r.position} ; ${r.nCorrect}/${r.nQuestions}). Points à travailler : ${result.points.join(" ; ")}.` });
   session.messages.push({ role: "assistant", content: `Merci ${L.first}, votre niveau estimé est ${r.level}. Je reste disponible pour vos questions ou pour organiser un rendez-vous.` });
 
-  return { replies: [m1, m2, m3], suggestions: ["Réserver 15 minutes", "Les tarifs CPF", "J'ai une question"], done: true, result };
+  // Les 3 points à améliorer ne sont montrés que si la personne le souhaite (question posée après le résultat).
+  session.testFollowup = { points: m2, courses: m3 };
+  const ask = "Souhaitez-vous connaître les 3 points à améliorer en priorité, d'après vos réponses ?";
+  return { replies: [m1, ask], suggestions: ["Oui, les 3 points", "Non merci"], done: true, result };
+}
+
+const YES_RE = /^(oui|ok|d'accord|volontiers|yes|bien s[ûu]r|je veux bien|avec plaisir|oui,? les 3 points|les 3 points|montrez|voir)/i;
+const NO_RE = /^(non|non merci|pas maintenant|plus tard|no|nope|pas besoin|ça ira)/i;
+export const AFTER_SUGGESTIONS = ["Réserver 15 minutes", "Les tarifs CPF", "J'ai une question"];
+// Réponse à la question « Souhaitez-vous connaître les 3 points ? ». Retourne null si le message n'y répond pas.
+export function stepFollowup(session, text) {
+  const f = session.testFollowup;
+  if (!f) return null;
+  const raw = String(text || "").trim();
+  if (YES_RE.test(raw)) { delete session.testFollowup; return { replies: [f.points, f.courses], suggestions: AFTER_SUGGESTIONS }; }
+  if (NO_RE.test(raw)) { delete session.testFollowup; return { replies: ["Très bien. Vos points à travailler sont notés pour votre formateur.", f.courses], suggestions: AFTER_SUGGESTIONS }; }
+  delete session.testFollowup;
+  return null;
 }
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
