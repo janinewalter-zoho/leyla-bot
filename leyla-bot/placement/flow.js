@@ -127,8 +127,10 @@ function finish(session, opts) {
   const m1 = `Bravo ${L.first}, c'est terminé !\n\n🎯 Votre niveau : ${r.level} · ${r.title}\nScore : ${r.score}/100 (${r.position}).\n${r.description}\n\n(${r.nCorrect} bonne${r.nCorrect > 1 ? "s" : ""} réponse${r.nCorrect > 1 ? "s" : ""} sur ${r.nQuestions})`;
   const m2 = `3 points à améliorer avec English 4 French, d'après vos réponses :\n` + r.points.map((p, k) => `${k + 1}. ${p.name}${p.errors ? ` (${p.errors} erreur${p.errors > 1 ? "s" : ""})` : ""} — ${p.tip}`).join("\n");
   const fmt = L.site === "100 % en ligne" ? "100 % en ligne, avec un formateur en direct" : `en centre à ${L.site}`;
-  const m3 = `Trois parcours ${fmt}, selon votre objectif :\n` + r.courses.map(c => `• ${c.title} (${c.why}) : ${c.url}`).join("\n") +
-    (booking ? `\n\nVous hésitez ? Réservez 15 minutes avec ${who} : ${booking}` : "");
+  // Un message par parcours, avec le visuel de la page quand il existe (SalesIQ affiche { text, image }).
+  const m3 = [`Trois parcours ${fmt}, selon votre objectif :`,
+    ...r.courses.map(c => { const text = `${c.title} (${c.why}) : ${c.url}`; return c.image ? { text, image: c.image } : text; }),
+    ...(booking ? [`Vous hésitez ? Réservez 15 minutes avec ${who} : ${booking}`] : [])];
 
   const result = { ...L, ...r, points: r.points.map(p => p.name), seconds: secs, at: new Date().toISOString(), source: "leyla" };
   delete session.test;
@@ -160,7 +162,7 @@ export function stepFollowup(session, text) {
     return { replies: [first, ASK_COURSES], suggestions: ["Oui, les 3 parcours", "Non merci"] };
   }
   delete session.testFollowup;
-  if (yes) return { replies: [f.courses], suggestions: AFTER_SUGGESTIONS };
+  if (yes) return { replies: f.courses, suggestions: AFTER_SUGGESTIONS };
   return { replies: ["Très bien. Je reste disponible pour vos questions ou pour organiser un rendez-vous avec une conseillère."], suggestions: AFTER_SUGGESTIONS };
 }
 

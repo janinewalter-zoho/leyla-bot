@@ -26,16 +26,18 @@ export const LEVEL_TEXT = {
   C1: ["Avancé", "Vous maîtrisez les structures complexes de l'anglais écrit. Un bilan oral avec un formateur confirmera votre niveau global."],
 };
 
+// image : visuel affiché dans le chat avec le parcours (image de la page du site). Sans image, le parcours est en texte seul.
+const ADV_IMG = "https://static1.squarespace.com/static/5f158562fe5be07ce0c9d5f4/5fc69d26f3de5e49b54de8b8/69258477e802a1569828c881/1791487429833/AdobeStock_450691673.jpeg?format=800w";
 export const COURSES = {
   level: {
     A1: { title: "Anglais Pré-rentrée", url: "https://english4french.com/les-ateliers-2021/pre-rentree-complet" },
     A2: { title: "Anglais Complet", url: "https://english4french.com/les-ateliers-2021/anglais-complet" },
     B1: { title: "Anglais Complet", url: "https://english4french.com/les-ateliers-2021/anglais-complet" },
-    B1plus: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced" },
-    B2: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced" },
-    C1: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced" },
+    B1plus: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced", image: ADV_IMG },
+    B2: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced", image: ADV_IMG },
+    C1: { title: "Anglais Advanced", url: "https://english4french.com/les-ateliers-2021/advanced", image: ADV_IMG },
   },
-  pro: { title: "Anglais Professionnel", url: "https://english4french.com/les-ateliers-2021/anglais-professionnel" },
+  pro: { title: "Anglais Professionnel", url: "https://english4french.com/les-ateliers-2021/anglais-professionnel", image: "https://static1.squarespace.com/static/5f158562fe5be07ce0c9d5f4/5fc69d26f3de5e49b54de8b8/6925aa9b3da1c3551980b825/1791487685395/ateliers+profesionnels+anglais.jpeg?format=800w" },
   cert: { title: "Certification TOEIC ou CLOE", url: "https://english4french.com/tarifs-cpf" },
 };
 
