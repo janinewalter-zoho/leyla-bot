@@ -15,7 +15,7 @@ export const CONFIG = {
   // Seuils de niveau (theta), calibrés sur la distribution des 1 237 candidats du TDN 90.
   CUTS: [-0.75, -0.10, 0.55, 1.20], LEVELS: ["A1", "A2", "B1", "B2", "C1"],
   B1_PLUS_THETA: 0.95, // au-dessus : « bon B1 », orienté Advanced
-  MAX_OPTIONS: 3,      // nombre de réponses proposées (SalesIQ : 3 boutons max)
+  MAX_OPTIONS: 3,      // nombre de réponses proposées par question (+ un bouton « Je ne sais pas »)
 };
 
 export const LEVEL_TEXT = {

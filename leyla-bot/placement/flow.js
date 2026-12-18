@@ -51,7 +51,7 @@ function startQuestions(t) {
   t.stage = "q";
   t.engine = E.newState();
   const q = askQuestion(t);
-  q.replies.unshift("C'est parti ! Répondez spontanément. Si vous ne savez pas, cliquez ou écrivez « Je ne sais pas » plutôt que de deviner : le résultat sera plus juste. Vous pouvez écrire « stop » à tout moment.");
+  q.replies.unshift("C'est parti ! Pour chaque question, cliquez sur la bonne réponse. Si vous ne savez pas, cliquez sur « Je ne sais pas » plutôt que de deviner : le résultat sera plus juste. Vous pouvez écrire « stop » à tout moment.");
   return q;
 }
 
@@ -62,8 +62,8 @@ function askQuestion(t) {
   t.current = { i, opts };
   const n = t.engine.hist.length + 1;
   const instr = item.kind === "error" ? "Cette phrase contient une erreur. Quel mot est incorrect ?" : "Complétez la phrase.";
-  const text = `Question ${n} · ${item.cat}\n${instr}\n\n${item.q.replace(/_{3,}/g, "_____")}\n\n` + opts.map((o, k) => `${k + 1}. ${o.text}`).join("\n") + `\n\n(Répondez par le numéro, ou « ${DK} »)`;
-  return reply(text, opts.map(o => o.text).slice(0, 3));
+  const text = `Question ${n} · ${item.cat}\n${instr}\n\n${item.q.replace(/_{3,}/g, "_____")}\n\n` + opts.map((o, k) => `${k + 1}. ${o.text}`).join("\n") + `\n\nCliquez sur la bonne réponse.`;
+  return reply(text, [...opts.map(o => o.text), DK]);
 }
 
 export function stepTest(session, text, opts = {}) {
@@ -93,7 +93,7 @@ export function stepTest(session, text, opts = {}) {
       if (num && options[+num[1] - 1]) chosen = options[+num[1] - 1];
       else chosen = options.find(o => norm(o.text) === norm(raw)) || options.find(o => norm(raw).includes(norm(o.text)) && o.text.length > 2) || null;
     }
-    if (!dk && !chosen) return reply(`Répondez par le numéro (1 à ${options.length}), ou « ${DK} ».`, options.map(o => o.text).slice(0, 3));
+    if (!dk && !chosen) return reply(`Cliquez sur l'une des réponses proposées, ou sur « ${DK} ».`, [...options.map(o => o.text), DK]);
     E.answer(t.engine, i, !!(chosen && chosen.correct));
     if (!E.isDone(t.engine)) return askQuestion(t);
     return finish(session, opts);
@@ -126,4 +126,4 @@ function finish(session, opts) {
 }
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const reply = (text, suggestions = []) => ({ replies: [text], suggestions: suggestions.slice(0, 3) });
+const reply = (text, suggestions = []) => ({ replies: [text], suggestions: suggestions.slice(0, 4) });
