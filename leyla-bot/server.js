@@ -142,7 +142,7 @@ function parseModelOutput(text) {
   const kept = [];
   for (const line of text.trim().split("\n")) {
     const t = line.trim();
-    if (/^SUGGESTIONS\s*:/i.test(t)) suggestions = t.replace(/^SUGGESTIONS\s*:/i, "").split("|").map(s => s.trim()).filter(Boolean).slice(0, 3);
+    if (/^SUGGESTIONS\s*:/i.test(t)) suggestions = t.replace(/^SUGGESTIONS\s*:/i, "").split("|").map(s => s.trim()).filter(Boolean).slice(0, 4);
     else if (/^RAPPEL\s*:/i.test(t)) { try { callback = JSON.parse(t.replace(/^RAPPEL\s*:/i, "").trim().replace(/^`|`$/g, "")); } catch (e) { console.error("RAPPEL JSON invalide", e.message); } }
     else if (/^ACTION\s*:\s*FORWARD/i.test(t)) action = "forward";
     else if (/^ACTION\s*:\s*END/i.test(t)) action = "end";
