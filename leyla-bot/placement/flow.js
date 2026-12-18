@@ -12,6 +12,7 @@ export const SITES = ["Saint-Rémy-de-Provence", "L'Isle-sur-la-Sorgue", "Paris 
 export const DK = "Je ne sais pas";
 const STOP_RE = /^(stop|arr[êe]ter?( le test)?|quitter|annuler|abandonner)\b/i;
 const DK_RE = /^(\?|jsp|je (ne )?sais pas|aucune id[ée]e|pass(e|er)?)\s*[.!]?$/i;
+const BACK_RE = /^(retour|pr[ée]c[ée]dente?|question pr[ée]c[ée]dente|revenir( en arri[èe]re)?|back)\s*[.!]?$/i;
 
 // Déclenché seulement par une demande explicite de test (pas « améliorer mon niveau », pas le TOEIC).
 const TEST_RE = /\btest(s)? de niveau\b|\b(faire|passer|lancer|commencer|refaire)\b.{0,20}\btest\b|\b(tester|[ée]valuer|v[ée]rifier|conna[iî]tre)\b.{0,12}\bmon niveau\b|quel est mon niveau/i;
@@ -51,7 +52,7 @@ function startQuestions(t) {
   t.stage = "q";
   t.engine = E.newState();
   const q = askQuestion(t);
-  q.replies.unshift("C'est parti ! Pour chaque question, cliquez sur la bonne réponse. Si vous ne savez pas, cliquez sur « Je ne sais pas » plutôt que de deviner : le résultat sera plus juste. Vous pouvez écrire « stop » à tout moment.");
+  q.replies.unshift("C'est parti ! Pour chaque question, cliquez sur la bonne réponse. Si vous ne savez pas, cliquez sur « Je ne sais pas » plutôt que de deviner : le résultat sera plus juste. Vous pouvez écrire « retour » pour corriger votre dernière réponse, ou « stop » pour arrêter.");
   return q;
 }
 
@@ -60,11 +61,17 @@ function askQuestion(t) {
   const item = E.ITEMS[i];
   const opts = E.optionsFor(item, t.engine);
   t.current = { i, opts };
+  return reply(questionText(t), [...opts.map(o => o.text), DK]);
+}
+
+function questionText(t) {
+  const { i, opts } = t.current;
+  const item = E.ITEMS[i];
   const n = t.engine.hist.length + 1;
   const instr = item.kind === "error" ? "Cette phrase contient une erreur. Quel mot est incorrect ?" : "Complétez la phrase.";
-  const text = `Question ${n} · ${item.cat}\n${instr}\n\n${item.q.replace(/_{3,}/g, "_____")}\n\n` + opts.map((o, k) => `${k + 1}. ${o.text}`).join("\n") + `\n\nCliquez sur la bonne réponse.`;
-  return reply(text, [...opts.map(o => o.text), DK]);
+  return `Question ${n} · ${item.cat}\n${instr}\n\n${item.q.replace(/_{3,}/g, "_____")}\n\n` + opts.map((o, k) => `${k + 1}. ${o.text}`).join("\n") + `\n\nCliquez sur la bonne réponse.`;
 }
+const snapshot = e => ({ used: [...e.used], logL: [...e.logL], theta: e.theta, se: e.se, hist: [...e.hist], rng: e.rng });
 
 export function stepTest(session, text, opts = {}) {
   const t = session.test;
@@ -85,6 +92,13 @@ export function stepTest(session, text, opts = {}) {
   }
 
   if (t.stage === "q") {
+    if (BACK_RE.test(raw)) {
+      if (!t.prev) return reply("Il n'y a pas encore de réponse à corriger : c'est la première question.", [...t.current.opts.map(o => o.text), DK]);
+      t.engine = t.prev.engine; t.current = t.prev.current; t.prev = null;
+      const r = reply(questionText(t), [...t.current.opts.map(o => o.text), DK]);
+      r.replies.unshift("Pas de problème, revenons à la question précédente.");
+      return r;
+    }
     const { i, opts: options } = t.current;
     let chosen = null, dk = false;
     if (DK_RE.test(raw) || norm(raw) === norm(DK)) dk = true;
@@ -94,6 +108,7 @@ export function stepTest(session, text, opts = {}) {
       else chosen = options.find(o => norm(o.text) === norm(raw)) || options.find(o => norm(raw).includes(norm(o.text)) && o.text.length > 2) || null;
     }
     if (!dk && !chosen) return reply(`Cliquez sur l'une des réponses proposées, ou sur « ${DK} ».`, [...options.map(o => o.text), DK]);
+    t.prev = { engine: snapshot(t.engine), current: t.current };
     E.answer(t.engine, i, !!(chosen && chosen.correct));
     if (!E.isDone(t.engine)) return askQuestion(t);
     return finish(session, opts);
