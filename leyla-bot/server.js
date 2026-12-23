@@ -74,7 +74,15 @@ function paques(y) {
   const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
   return Date.UTC(y, mois - 1, jour, 12);
 }
+// Fermetures exceptionnelles (du premier au dernier jour inclus, dates de Paris) : traitées comme des jours fériés.
+const FERMETURES = [{ de: "2026-12-24", a: "2027-01-03", motif: "fermeture de fin d'année", reprise: "lundi 4 janvier 2027" }];
+function fermeture(dt) {
+  const iso = dt.toISOString().slice(0, 10);
+  return FERMETURES.find(f => iso >= f.de && iso <= f.a) || null;
+}
 function ferie(dt) { // dt : date à midi UTC
+  const f = fermeture(dt);
+  if (f) return f.motif;
   const fixes = { "1-1": "Jour de l'an", "5-1": "Fête du travail", "5-8": "Victoire 1945", "7-14": "Fête nationale", "8-15": "Assomption", "11-1": "Toussaint", "11-11": "Armistice", "12-25": "Noël" };
   const md = `${dt.getUTCMonth() + 1}-${dt.getUTCDate()}`;
   if (fixes[md]) return fixes[md];
@@ -112,6 +120,8 @@ function creneauxNote() {
 }
 function centresNote() {
   const { jour, min } = nowParis();
+  const fe = fermeture(dateParis(0));
+  if (fe) return `\nNos centres sont fermés pour les fêtes de fin d'année, du 24 décembre au 3 janvier inclus ; réouverture le ${fe.reprise}. Personne n'est joignable par téléphone et aucun rappel n'est possible avant la réouverture : ne propose NI « Appeler maintenant » NI « Être rappelé(e) ». Propose uniquement la réservation d'un rendez-vous de 15 minutes dans l'agenda de la bonne conseillère (le créneau choisi sera après la réouverture). Dis-le simplement si la personne demande à appeler ou à être rappelée.\nCentres ouverts à cet instant : aucun.`;
   const fj = ferie(dateParis(0));
   if (fj) return `\nAujourd'hui est un jour férié (${fj}) : tout est fermé, personne n'est joignable par téléphone. Propose un rappel ou une réservation.\nCentres ouverts à cet instant : aucun.`;
   const ouverts = [], fermes = [];
