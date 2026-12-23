@@ -17,8 +17,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5"; // rapide : budget 5 s SalesIQ
-const BOOKING_URL = process.env.BOOKING_URL || "https://english4french.com/rendez-vous-conseilleres-formation";
-const BOOKING_URL_ISLE = process.env.BOOKING_URL_ISLE || "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ1afbfwpzbOZDsHUvGYYj2exb3EdJQlvE4U-Y1p3VgNZ35nJxUphjwRfyBHnPw6rma4Q4VIE_YY"; // Alexandra, centre de L'Isle-sur-la-Sorgue (particuliers)
+// Trois agendas de rendez-vous (15 min), Google Agenda :
+const BOOKING_URL = process.env.BOOKING_URL || "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ21ZP4pkAxzxQGJQ5Z6O84KFtbA56p3sws8Ct0C4qmcXyTahe54ndjMwGkN_-KQPjm5WurgoJn1"; // Lucile : Paris 11e, 100 % en ligne, entreprises
+const BOOKING_URL_ISLE = process.env.BOOKING_URL_ISLE || "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ1afbfwpzbOZDsHUvGYYj2exb3EdJQlvE4U-Y1p3VgNZ35nJxUphjwRfyBHnPw6rma4Q4VIE_YY"; // Alexandra : centre de L'Isle-sur-la-Sorgue
+const BOOKING_URL_SAINT_REMY = process.env.BOOKING_URL_SAINT_REMY || "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ0HRrHgoYOszmjrs0jRJEBNQns6wIygOgZL_3HFrmCkmrjW-cB5YjVk2ofAP15L2ScMMmmS7M-u"; // Sylvie : centre de Saint-Rémy-de-Provence
 const TEST_URL = process.env.TEST_URL || "https://english4french.typeform.com/BannieresiteE4F";
 const PROFILING_PAGE_URL = process.env.PROFILING_PAGE_URL || "https://english4french.com/le-profiling"; // page « Le Profiling »
 const FORWARD_OPERATORS = (process.env.FORWARD_OPERATORS || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -56,7 +58,7 @@ const CENTRES = [
   { nom: "Lucile, conseillère formation (entreprises, 100 % en ligne, hors zone des centres)", tel: "06 85 38 81 09", j: HORAIRES_LUCILE },
   { nom: "L'Isle-sur-la-Sorgue", tel: "04 90 26 36 81", j: { 1: [[H(9), H(13)], [H(14), H(17)]], 2: [[H(9), H(13)], [H(14), H(19)]], 3: [[H(9), H(13)], [H(14), H(17)]], 4: [[H(9), H(13)], [H(14), H(17)]], 5: [[H(9), H(13)], [H(14), H(17)]] } },
   { nom: "Saint-Rémy-de-Provence (siège) : appeler Lucile", tel: "06 85 38 81 09", j: HORAIRES_LUCILE },
-  { nom: "Sylvie, conseillère du centre de Saint-Rémy (clients et stagiaires déjà inscrits)", tel: "04 32 61 11 01", j: { 1: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 2: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 3: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 4: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 5: [[H(9), H(12)]] } },
+  { nom: "Sylvie, conseillère du centre de Saint-Rémy-de-Provence", tel: "04 32 61 11 01", j: { 1: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 2: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 3: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 4: [[H(9), H(13)], [H(13, 45), H(17, 30)]], 5: [[H(9), H(12)]] } },
   { nom: "Sophia Antipolis", tel: "06 85 38 81 09", j: HORAIRES_LUCILE },
   { nom: "Paris 11e", tel: "06 85 38 81 09", j: HORAIRES_LUCILE },
 ];
@@ -148,7 +150,7 @@ function parseModelOutput(text) {
     else if (/^ACTION\s*:\s*END/i.test(t)) action = "end";
     else kept.push(line);
   }
-  const reply = (kept.join("\n").trim() || "Je vous écoute.").replaceAll("[RDV_ALEXANDRA]", BOOKING_URL_ISLE);
+  const reply = (kept.join("\n").trim() || "Je vous écoute.").replaceAll("[RDV_ALEXANDRA]", BOOKING_URL_ISLE).replaceAll("[RDV_SYLVIE]", BOOKING_URL_SAINT_REMY);
   return { action, reply, suggestions, callback };
 }
 
@@ -252,7 +254,7 @@ async function handleSalesIQ(body, rawBody, signature) {
         return { status: 200, json: siqReplies(out.replies, out.suggestions) };
       }
       if (session.test) {
-        const out = stepTest(session, text, { booking: BOOKING_URL, bookingIsle: BOOKING_URL_ISLE });
+        const out = stepTest(session, text, { booking: BOOKING_URL, bookingIsle: BOOKING_URL_ISLE, bookingSaintRemy: BOOKING_URL_SAINT_REMY });
         if (out.done) pushTestResult(out.result, visitor);
         console.log(`[${sessionId}] tdna ${out.done ? "done" : out.exited ? "exit" : "step"} ${Date.now() - started}ms`);
         return { status: 200, json: siqReplies(out.replies, out.suggestions) };

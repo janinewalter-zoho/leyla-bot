@@ -120,8 +120,8 @@ function finish(session, opts) {
   const t = session.test;
   const r = E.result(t.engine);
   const L = t.lead;
-  const booking = L.site === "L'Isle-sur-la-Sorgue" ? (opts.bookingIsle || "") : (opts.booking || "");
-  const who = L.site === "L'Isle-sur-la-Sorgue" ? "Alexandra, conseillère du centre de L'Isle-sur-la-Sorgue" : "Lucile, notre conseillère formation";
+  const booking = L.site === "L'Isle-sur-la-Sorgue" ? (opts.bookingIsle || "") : L.site === "Saint-Rémy-de-Provence" ? (opts.bookingSaintRemy || opts.booking || "") : (opts.booking || "");
+  const who = L.site === "L'Isle-sur-la-Sorgue" ? "Alexandra, conseillère du centre de L'Isle-sur-la-Sorgue" : L.site === "Saint-Rémy-de-Provence" ? "Sylvie, conseillère du centre de Saint-Rémy-de-Provence" : "Lucile, notre conseillère formation";
   const secs = Math.round((Date.now() - t.startedAt) / 1000);
 
   const m1 = `Bravo ${L.first}, c'est terminé !\n\n🎯 Votre niveau : ${r.level} · ${r.title}\nScore : ${r.score}/100 (${r.position}).\n${r.description}\n\n(${r.nCorrect} bonne${r.nCorrect > 1 ? "s" : ""} réponse${r.nCorrect > 1 ? "s" : ""} sur ${r.nQuestions})`;
