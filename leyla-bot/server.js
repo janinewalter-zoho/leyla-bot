@@ -115,6 +115,8 @@ function prochainsCreneaux(j, n = 4) {
   return out;
 }
 function creneauxNote() {
+  const fe = fermeture(dateParis(0));
+  if (fe) return `\n\n# Créneaux de rappel possibles : AUCUN pendant la fermeture de fin d'année (réouverture le ${fe.reprise}). Ne propose pas de rappel ni d'appel ; propose uniquement « Réserver 15 minutes » (lien de la bonne conseillère). Si la personne insiste pour un rappel, dis-lui que c'est possible à partir du ${fe.reprise} et qu'en attendant le rendez-vous en ligne est le plus simple.`;
   const qui = { Lucile: HORAIRES_LUCILE, Alexandra: CENTRES.find(c => c.nom.startsWith("L'Isle")).j, Sylvie: CENTRES.find(c => c.nom.startsWith("Sylvie")).j };
   return "\n\n# Créneaux de rappel possibles (les SEULS à proposer ; jamais le week-end)\n" + Object.entries(qui).map(([nom, j]) => `- ${nom} : ${prochainsCreneaux(j).join(" ; ")}`).join("\n");
 }
@@ -160,6 +162,8 @@ function parseModelOutput(text) {
     else if (/^ACTION\s*:\s*END/i.test(t)) action = "end";
     else kept.push(line);
   }
+  // Pendant une fermeture, aucun bouton d'appel ni de rappel (garde-fou serveur).
+  if (fermeture(dateParis(0))) suggestions = suggestions.filter(x => !/rappel|appeler/i.test(x));
   const reply = (kept.join("\n").trim() || "Je vous écoute.").replaceAll("[RDV_ALEXANDRA]", BOOKING_URL_ISLE).replaceAll("[RDV_SYLVIE]", BOOKING_URL_SAINT_REMY);
   return { action, reply, suggestions, callback };
 }
